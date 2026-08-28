@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<title>Fantasy Draft Lottery</title>
+<style>
+:root{--gold:#f5c84b;--red:#e52e25;--panel:#0d1016}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#030407;color:#fff;font-family:Inter,Arial,sans-serif}
+body{min-height:100vh;overflow-x:hidden;background:
+radial-gradient(circle at 50% -10%,#273244 0,#10151d 28%,#030407 68%);
+padding:18px 12px 35px}
+.app{width:min(94vw,720px);margin:auto;text-align:center}
+.lights{height:7px;border-radius:99px;margin:0 auto 15px;
+background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 27px);
+opacity:.85;box-shadow:0 0 18px #fff}
+.kicker{font-size:11px;letter-spacing:4px;font-weight:900;color:#cbd1da}
+h1{margin:5px 0 0;font-size:clamp(38px,10vw,68px);line-height:.95;letter-spacing:-3px;font-weight:1000}
+.goldline{width:125px;height:3px;background:var(--gold);margin:16px auto 12px;box-shadow:0 0 20px #f5c84b}
+.subtitle{font-size:12px;letter-spacing:2.2px;color:var(--gold);font-weight:1000}
+.panel{margin-top:18px;padding:15px;border:1px solid #353c47;border-radius:20px;
+background:linear-gradient(145deg,rgba(23,27,35,.97),rgba(7,9,12,.98));
+box-shadow:0 25px 70px #000}
+.live{height:22px;color:var(--gold);font-size:13px;font-weight:1000;letter-spacing:2px}
+.wheel-area{position:relative;width:min(88vw,460px);aspect-ratio:1;margin:8px auto 14px}
+.pointer{position:absolute;z-index:10;top:-2px;left:50%;transform:translateX(-50%);
+font-size:39px;line-height:1;color:var(--gold);filter:drop-shadow(0 0 9px #ffbd22)}
+.wheel-shell{position:absolute;inset:4%;border-radius:50%;padding:9px;
+background:linear-gradient(135deg,#fff0a3,#d29420 35%,#fff0a3 55%,#9d6811 80%,#f7c84c);
+box-shadow:0 0 0 4px #50370d,0 0 32px rgba(245,200,75,.5),0 25px 50px #000}
+.wheel-clip{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#090b10}
+#wheelSvg{width:100%;height:100%;display:block;transform-origin:50% 50%;
+transition:transform 5.2s cubic-bezier(.10,.72,.12,1);filter:drop-shadow(0 4px 5px #000)}
+.winner-glow{position:absolute;inset:14%;border-radius:50%;pointer-events:none;
+box-shadow:inset 0 0 35px rgba(255,255,255,.08);z-index:4}
+button{width:100%;border:0;border-radius:13px;padding:18px 12px;font-size:17px;font-weight:1000;
+letter-spacing:1px;color:#fff;background:linear-gradient(#f04a3d,#ae1109);
+box-shadow:0 6px 0 #5a0804,0 13px 28px #000;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #5a0804}
+button:disabled{opacity:.55;cursor:default}
+.status{min-height:23px;margin:12px 0 4px;color:#aeb6c2;font-size:13px;font-weight:800}
+.order-panel{margin-top:16px;text-align:left}
+.order-title{text-align:center;color:var(--gold);font-size:12px;letter-spacing:2px;font-weight:1000;margin-bottom:9px}
+.order-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row{display:flex;align-items:center;gap:9px;min-height:48px;padding:7px 9px;border-radius:9px;
+background:#10141a;border:1px solid #2a3039;animation:pop .45s ease}
+.num{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;background:#06080b;color:var(--gold);font-weight:1000}
+.name{font-size:15px;font-weight:900}.check{margin-left:auto;color:#58d68d;font-weight:1000}
+.empty{grid-column:1/-1;text-align:center;color:#6e7783;font-size:12px;padding:8px}
+.finish{display:none;margin-top:13px;color:var(--gold);font-size:13px;letter-spacing:2px;font-weight:1000}
+.reset{margin-top:9px;background:#171b22;box-shadow:0 5px 0 #07090c;color:#d8dde4;font-size:13px;padding:13px}
+@keyframes pop{0%{opacity:0;transform:scale(.88)}65%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes pulse{50%{filter:drop-shadow(0 0 20px #ffd45c)}}
+.spinning{animation:pulse .7s infinite}
+@media(max-width:520px){.panel{padding:12px}.order-grid{grid-template-columns:1fr}.order-title{margin-top:2px}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="lights"></div>
+<div class="kicker">2026 FANTASY FOOTBALL</div>
+<h1>DRAFT LOTTERY</h1>
+<div class="goldline"></div>
+<div class="subtitle">MAY THE ODDS BE EVER IN YOUR FAVOUR</div>
+
+<div class="panel">
+<div class="live" id="live">★ READY TO SPIN ★</div>
+<div class="wheel-area">
+<div class="pointer">▼</div>
+<div class="wheel-shell"><div class="wheel-clip"><svg id="wheelSvg" viewBox="0 0 500 500" aria-label="Draft lottery wheel"></svg></div></div>
+<div class="winner-glow"></div>
+</div>
+
+<button id="spin">🔴 SPIN FOR PICK #8</button>
+<div class="status" id="status">Every spin is random. No repeats.</div>
+
+<div class="order-panel">
+<div class="order-title">★ DRAFT ORDER ★</div>
+<div class="order-grid" id="order"><div class="empty">No picks revealed yet...</div></div>
+<div class="finish" id="finish">🏆 DRAFT ORDER LOCKED 🏆</div>
+<button class="reset" id="reset">↻ RESET LOTTERY</button>
+</div>
+</div>
+</div>
+
+<script>
+const NAMES=["Adrian","Andy","Carl","Luke","Dean","Rob","Joseph","Nathan"];
+const COLORS=["#df3933","#7135a6","#208ab6","#e4a62d","#353c45","#f07a20","#168b5e","#aa8421"];
+let remaining=[...NAMES],pick=8,rotation=0,busy=false;
+
+const svg=document.getElementById("wheelSvg"),spin=document.getElementById("spin"),
+statusEl=document.getElementById("status"),live=document.getElementById("live"),
+order=document.getElementById("order"),finish=document.getElementById("finish");
+
+function polar(cx,cy,r,a){
+ const t=(a-90)*Math.PI/180;
+ return [cx+r*Math.cos(t),cy+r*Math.sin(t)];
+}
+function sectorPath(cx,cy,r,a0,a1){
+ const [x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);
+ const large=(a1-a0)>180?1:0;
+ return `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
+}
+function drawWheel(){
+ svg.innerHTML="";
+ const NS="http://www.w3.org/2000/svg";
+ const g=document.createElementNS(NS,"g");
+ const cx=250,cy=250,r=239;
+ NAMES.forEach((name,i)=>{
+   const a0=i*45,a1=a0+45,active=remaining.includes(name);
+   const path=document.createElementNS(NS,"path");
+   path.setAttribute("d",sectorPath(cx,cy,r,a0+0.8,a1-0.8));
+   path.setAttribute("fill",active?COLORS[i]:"#171a1f");
+   path.setAttribute("stroke","#0a0c10");path.setAttribute("stroke-width","2");
+   g.appendChild(path);
+   const mid=a0+22.5, [tx,ty]=polar(cx,cy,176,mid);
+   const text=document.createElementNS(NS,"text");
+   text.setAttribute("x",tx);text.setAttribute("y",ty);
+   text.setAttribute("fill",active?"#fff":"#555c66");
+   text.setAttribute("font-size","16");text.setAttribute("font-weight","900");
+   text.setAttribute("text-anchor","middle");text.setAttribute("dominant-baseline","middle");
+   text.setAttribute("transform",`rotate(${mid} ${tx} ${ty})`);
+   text.textContent=name.toUpperCase();
+   g.appendChild(text);
+ });
+ svg.appendChild(g);
+ const ring=document.createElementNS(NS,"circle");
+ ring.setAttribute("cx",250);ring.setAttribute("cy",250);ring.setAttribute("r",58);
+ ring.setAttribute("fill","#07090d");ring.setAttribute("stroke","#e3ad37");ring.setAttribute("stroke-width","7");
+ svg.appendChild(ring);
+ const ball=document.createElementNS(NS,"text");ball.setAttribute("x",250);ball.setAttribute("y",258);
+ ball.setAttribute("text-anchor","middle");ball.setAttribute("font-size","35");ball.textContent="🏈";svg.appendChild(ball);
+}
+function randomIndex(max){
+ const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;
+}
+function addPick(name){
+ const empty=order.querySelector(".empty");if(empty)empty.remove();
+ const row=document.createElement("div");row.className="row";
+ row.innerHTML=`<div class="num">${pick}</div><div class="name">${name}</div><div class="check">✓</div>`;
+ order.prepend(row);
+}
+function spinOnce(){
+ if(busy||!remaining.length)return;
+ busy=true;spin.disabled=true;svg.classList.add("spinning");
+ live.textContent="★ WHEEL SPINNING ★";statusEl.textContent="Where will it land...?";
+
+ const winner=remaining[randomIndex(remaining.length)];
+ const slot=NAMES.indexOf(winner);
+ const target=(360-(slot*45+22.5)+360)%360;
+ const current=((rotation%360)+360)%360;
+ let delta=(target-current+360)%360;
+ delta+=360*(5+Math.floor(Math.random()*3));
+ rotation+=delta;
+ svg.style.transform=`rotate(${rotation}deg)`;
+
+ setTimeout(()=>{
+   svg.classList.remove("spinning");
+   remaining=remaining.filter(n=>n!==winner);
+   addPick(winner);
+   live.textContent=`★ PICK #${pick} REVEALED ★`;
+   statusEl.textContent=`${winner} gets pick #${pick}!`;
+   pick--;
+   drawWheel();
+   if(pick===0){
+     spin.style.display="none";finish.style.display="block";
+     live.textContent="🏆 LOTTERY COMPLETE 🏆";statusEl.textContent="The draft order is locked.";
+   }else{
+     spin.textContent=pick===1?"🔥 REVEAL THE #1 PICK":`🔴 SPIN FOR PICK #${pick}`;
+     spin.disabled=false;busy=false;
+   }
+ },5250);
+}
+function reset(){
+ remaining=[...NAMES];pick=8;rotation=0;busy=false;
+ svg.style.transition="none";svg.style.transform="rotate(0deg)";
+ requestAnimationFrame(()=>svg.style.transition="transform 5.2s cubic-bezier(.10,.72,.12,1)");
+ order.innerHTML='<div class="empty">No picks revealed yet...</div>';
+ finish.style.display="none";spin.style.display="block";spin.disabled=false;
+ spin.textContent="🔴 SPIN FOR PICK #8";live.textContent="★ READY TO SPIN ★";
+ statusEl.textContent="Every spin is random. No repeats.";drawWheel();
+}
+spin.addEventListener("click",spinOnce);document.getElementById("reset").addEventListener("click",reset);
+drawWheel();
+</script>
+</body></html>
